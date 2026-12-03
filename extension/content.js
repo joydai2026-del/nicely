@@ -1320,6 +1320,7 @@
       setStatus(`Writing with ${label}...`);
       const tick = setInterval(() => (statusEl.textContent = `Writing with ${label}... ${Math.round((Date.now() - t0) / 1000)} s`), 1000);
       try {
+        position(); // the status line made the panel taller: lay it out again so the line shows
         const r = await send('draft', {
           payload: { ...context, ...req, ...(notesAsText ? { body: req.notes, notes: '' } : {}), tone: toneSel.value, length: lengthSel.value, language: langSel.value, backend: backendSel.value, account: accountTag },
         });
