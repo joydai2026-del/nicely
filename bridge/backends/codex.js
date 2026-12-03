@@ -101,6 +101,20 @@ function parseEvents(stdout) {
   return { text, otherItems, error };
 }
 
+// The turn is over once a complete "turn.completed" line is in the output.
+// Everything parseEvents needs (the message, any tool item) comes before it.
+function turnDone(stdout) {
+  // slice(0, -1): only lines that are complete (end with a newline).
+  return stdout.split('\n').slice(0, -1).some((l) => {
+    if (!l.includes('"turn.completed"')) return false;
+    try {
+      return JSON.parse(l).type === 'turn.completed';
+    } catch {
+      return false;
+    }
+  });
+}
+
 function classify(text) {
   if (/not logged in|log ?in|authenticat|unauthori[sz]ed|401/i.test(text)) return { code: 'NOT_SIGNED_IN', fix: 'Click "Sign in to Codex" below. Or in Terminal run: codex login  then try again.' };
   if (/usage limit|rate limit|quota/i.test(text)) return { code: 'LIMIT', fix: 'Your Codex plan limit is reached. Wait, or switch to another model.' };
@@ -114,6 +128,7 @@ module.exports = {
   defaultModel: '',
   args,
   parseEvents,
+  turnDone,
   DISABLED_FEATURES,
   _resetCache() {
     cachedBin = null;
@@ -140,6 +155,7 @@ module.exports = {
         timeoutMs,
         signal,
         spawnImpl: ctx.spawnImpl,
+        doneWhen: turnDone,
       });
     } catch (e) {
       if (e.code === 'BACKEND_FAILED') {

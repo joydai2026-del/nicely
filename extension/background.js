@@ -234,6 +234,18 @@ async function provenCall(path, opts = {}) {
   return call(path, { ...opts, token, proven: true });
 }
 
+// Ask the bridge to load the local model into memory now (it answers at
+// once; the load runs on its own). Sent when a compose window opens, so a
+// model that takes 10 to 20 s to load is ready before the first Generate.
+// Only when Local is the saved choice. No email text is involved.
+async function warm() {
+  const { token, settings: st } = await getSettings();
+  const lm = String((st && st.models && st.models.ollama) || '');
+  if (!token || !st || st.backend !== 'ollama' || !MODEL_NAME.test(lm)) return { ok: true, warmed: false };
+  const r = await provenCall(`/health?quick=1&warm=${encodeURIComponent(lm)}`, { timeoutMs: 8000 });
+  return { ok: true, warmed: !!(r && r.ok) };
+}
+
 // Unpacked (developer) installs only: when the files on disk change, reload
 // the extension by itself. Store installs have update_url and never do this.
 // Called only with a proven, paired /health. Never twice for the same files,
@@ -459,6 +471,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         return { ok: true, settings: await saveSettings(msg.patch, fromOptions) };
       case 'health':
         return health();
+      case 'warm':
+        return warm();
       case 'pair':
         return pair(typeof msg.code === 'string' ? msg.code.slice(0, 20) : '');
       case 'forgetPairing':

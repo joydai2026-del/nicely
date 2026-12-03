@@ -7,8 +7,8 @@
   "scripts": {
     "start": "node bridge/server.js",
     "test": "node --test test/*.test.js",
-    "e2e": "node --test --test-concurrency=4 e2e/e2e.test.mjs e2e/fixround.test.mjs e2e/round4.test.mjs e2e/signin.test.mjs e2e/round6.test.mjs e2e/round8.test.mjs e2e/round9.test.mjs e2e/round10.test.mjs e2e/round11.test.mjs",
-    "e2e:real": "JOTMAIL_E2E_REAL=ollama node --test --test-concurrency=4 e2e/e2e.test.mjs e2e/fixround.test.mjs e2e/round4.test.mjs e2e/signin.test.mjs e2e/round6.test.mjs e2e/round8.test.mjs e2e/round9.test.mjs e2e/round10.test.mjs e2e/round11.test.mjs",
+    "e2e": "node --test --test-concurrency=4 e2e/e2e.test.mjs e2e/fixround.test.mjs e2e/round4.test.mjs e2e/signin.test.mjs e2e/round6.test.mjs e2e/round8.test.mjs e2e/round9.test.mjs e2e/round10.test.mjs e2e/round11.test.mjs e2e/round12.test.mjs",
+    "e2e:real": "JOTMAIL_E2E_REAL=ollama node --test --test-concurrency=4 e2e/e2e.test.mjs e2e/fixround.test.mjs e2e/round4.test.mjs e2e/signin.test.mjs e2e/round6.test.mjs e2e/round8.test.mjs e2e/round9.test.mjs e2e/round10.test.mjs e2e/round11.test.mjs e2e/round12.test.mjs",
     "real": "node e2e/real-backends.mjs",
     "build:installer": "node scripts/build-installer.mjs"
   },

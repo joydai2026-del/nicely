@@ -300,14 +300,18 @@ function createBridge(opts = {}) {
     out.autoStart = autostart.installedSync(home);
     out.background = env.JOTMAIL_LAUNCHD === '1';
     out.pairingOpen = !!markerWindow();
-    // Quick form for a fast check: no model checks, so it answers at once.
-    if (params.get('quick') === '1') return sendJson(res, 200, out);
     // A paired caller may ask to load the local model early (at most once a minute).
+    // Before the quick return: the extension asks this way when a compose
+    // window opens, so the model is in memory by the time she clicks Generate.
     const warm = params.get('warm') || '';
-    if (/^[\w.:/-]{1,80}$/.test(warm) && backends.ollama && typeof backends.ollama.warm === 'function' && Date.now() - lastWarm > 60000) {
+    if (warm && validModel(warm) && backends.ollama && typeof backends.ollama.warm === 'function' && Date.now() - lastWarm > 60000) {
       lastWarm = Date.now();
+      // reason: "compose" = asked when a compose window opened; "panel" = the full check.
+      log({ event: 'warm', backend: 'ollama', model: warm, reason: params.get('quick') === '1' ? 'compose' : 'panel' });
       Promise.resolve(backends.ollama.warm(warm, { env })).catch(() => {});
     }
+    // Quick form for a fast check: no model checks, so it answers at once.
+    if (params.get('quick') === '1') return sendJson(res, 200, out);
     // The extension says which local model it uses, so "Ready" means that one.
     const askModel = params.get('model') || '';
     const localModel = askModel && validModel(askModel) ? askModel : '';
@@ -316,7 +320,8 @@ function createBridge(opts = {}) {
         let r;
         try {
           const model = (b.id === 'ollama' && localModel) || (cfg.models && cfg.models[b.id]) || b.defaultModel;
-          r = await b.check({ ...ctxFor(cfg), model, home });
+          // Real runs only: also load the OpenRouter model list early (never in tests).
+          r = await b.check({ ...ctxFor(cfg), model, home, prefetch: !opts.fetchImpl && env.JOTMAIL_FAKE_BACKEND !== '1' });
         } catch {
           r = { ok: false, detail: 'Check failed.' };
         }
@@ -434,7 +439,8 @@ function createBridge(opts = {}) {
     if (!b || !b.models) throw new HttpError(404, 'NOT_FOUND', 'Not found.');
     try {
       const ids = await b.models(ctxFor({}));
-      sendJson(res, 200, { ok: true, models: ids });
+      // `thinking`: models that always think before they write (slower for a short email).
+      sendJson(res, 200, { ok: true, models: ids, thinking: typeof b.thinkingIds === 'function' ? b.thinkingIds() : [] });
     } catch (e) {
       throw new HttpError(502, 'BACKEND_FAILED', 'Could not load the OpenRouter model list.', 'Type the model id by hand.');
     }
@@ -548,7 +554,9 @@ function createBridge(opts = {}) {
     const warnings = n.action === 'translate' ? [] : findNewCommitments(cleaned.body, `${n.notes}\n${n.body}\n${n.recipients.join('\n')}`);
     // Her sign-off, added by code (the model was told not to write one).
     const text = applySignoff(cleaned.body, input.signoff);
-    sendJson(res, 200, { ok: true, text, subject: cleaned.subject || '', warnings, backend: backend.id, model: model || '', ms });
+    // True when this model cannot skip its thinking step: the panel then says a faster one exists.
+    const slowModel = typeof backend.alwaysThinks === 'function' && backend.alwaysThinks(model);
+    sendJson(res, 200, { ok: true, text, subject: cleaned.subject || '', warnings, backend: backend.id, model: model || '', ms, ...(slowModel ? { slowModel: true } : {}) });
   }
 
   const server = http.createServer(async (req, res) => {

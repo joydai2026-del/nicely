@@ -394,11 +394,17 @@ let orList = null; // all model ids, or null before the first load
 let orLoading = false;
 let orError = '';
 // Well-known families. Only ids that are in the live list are ever shown.
-const OR_FAMILIES = [/^anthropic\/claude.*sonnet/, /^anthropic\/claude.*haiku/, /^openai\/gpt-[\d.]+$/, /^openai\/gpt-[\d.]+-mini$/, /^google\/gemini.*flash/, /^google\/gemini.*pro/];
+// Models that always think before they write (from the bridge's list). A
+// short email does not need that, and it adds several seconds.
+let orThinking = new Set();
+const OR_SLOW_TAG = 'thinks first, slower';
+// Quick writers first. Only ids that are in the live list are ever shown, and
+// none that always think first.
+const OR_FAMILIES = [/^anthropic\/claude.*haiku/, /^openai\/gpt-[\d.]+-(mini|terra|luna)$/, /^openai\/gpt-[\d.]+$/, /^google\/gemini.*flash/, /^qwen\/qwen[\d.]*-max$/, /^anthropic\/claude.*sonnet/, /^google\/gemini.*pro/];
 function orPicks(ids) {
   const out = [];
   for (const re of OR_FAMILIES) {
-    const m = ids.filter((i) => re.test(i) && !/:|preview|beta|exp/.test(i)).sort().reverse()[0];
+    const m = ids.filter((i) => re.test(i) && !/:|preview|beta|exp/.test(i) && !orThinking.has(i)).sort().reverse()[0];
     if (m && !out.includes(m)) out.push(m);
   }
   return out;
@@ -410,7 +416,10 @@ async function loadOrList() {
   orError = '';
   const r = await send('openrouterModels');
   orLoading = false;
-  if (r && r.ok && Array.isArray(r.data.models)) orList = r.data.models;
+  if (r && r.ok && Array.isArray(r.data.models)) {
+    orList = r.data.models;
+    orThinking = new Set(Array.isArray(r.data.thinking) ? r.data.thinking.filter((x) => typeof x === 'string') : []);
+  }
   else orError = (r && r.error && r.error.message) || 'Could not load the model list.';
   if (lastBackends) showModels(lastBackends);
 }
@@ -439,9 +448,10 @@ function orRows(row) {
   for (const id of picks) {
     const r = el('input', { type: 'radio', name: 'ormodel', value: id, checked: id === saved });
     r.addEventListener('change', () => r.checked && pickOpenRouter(id));
-    group.append(el('label', {}, r, el('span', { textContent: id })));
+    group.append(el('label', {}, r, el('span', { textContent: orThinking.has(id) ? `${id} (${OR_SLOW_TAG})` : id })));
   }
   wrap.append(group);
+  if (saved && orThinking.has(saved)) wrap.append(el('div', { className: 'why', textContent: `${saved} always thinks before it writes. For a short email that is most of the wait. The other models here answer in a few seconds.` }));
   const dl = el('datalist', { id: 'orAll' });
   dl.append(...orList.map((id) => el('option', { value: id })));
   const box = el('input', { type: 'text', className: 'orsearch', placeholder: '', ariaLabel: 'Search all OpenRouter models' });

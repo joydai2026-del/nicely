@@ -27,7 +27,38 @@ const keychain = {
   },
 };
 
-let modelCache = { at: 0, ids: [] };
+let modelCache = { at: 0, ids: [], thinking: new Map() };
+const MODEL_TTL_MS = 3600000;
+let modelLoad = null; // one list request at a time
+
+// How much a model "thinks" (writes hidden reasoning) before the email. A
+// short email does not need it, and it is most of the wait: measured
+// 2026-12-03, one model spent 661 of 706 output tokens on thinking (10 s).
+// From the list's `reasoning` object per
+// https://openrouter.ai/docs/guides/best-practices/reasoning-tokens
+//   { mandatory: true, lowest: 'low' }  cannot be turned off; ask for the least
+//   { mandatory: false, canTurnOff }    off is sent only when the list names "none"
+//   undefined                           does not think, or not known
+function thinkingOf(m) {
+  const r = m && m.reasoning;
+  if (!r || typeof r !== 'object') return undefined;
+  const efforts = Array.isArray(r.supported_efforts) ? r.supported_efforts.filter((e) => typeof e === 'string' && /^[a-z]{1,10}$/.test(e)) : [];
+  if (r.mandatory === true) {
+    const steps = efforts.filter((e) => e !== 'none');
+    // The list is in descending order: the last one is the least thinking.
+    return { mandatory: true, lowest: steps.length ? steps[steps.length - 1] : '' };
+  }
+  // "Off" is sent only to a model whose list names it.
+  return { mandatory: false, canTurnOff: efforts.includes('none') };
+}
+
+// The `reasoning` field to send for this model, or undefined to send none.
+function reasoningFor(info) {
+  if (!info) return undefined;
+  if (!info.mandatory) return info.canTurnOff ? { effort: 'none' } : undefined;
+  return info.lowest ? { effort: info.lowest } : undefined;
+}
+
 const PRESENCE_TTL_MS = 30000;
 const ABSENT_TTL_MS = 5000;
 let presenceCache = new WeakMap();
@@ -48,6 +79,8 @@ function classify(status) {
 
 module.exports = {
   id: 'openrouter',
+  thinkingOf,
+  reasoningFor,
   label: 'OpenRouter (pay per use)',
   local: false,
   defaultModel: '',
@@ -66,6 +99,9 @@ module.exports = {
       present = !!(await kc.has());
       presenceCache.set(kc, { at: now, present });
     }
+    // With a key, load the model list early (not waited for), so the first
+    // draft already knows how to ask its model for the least thinking.
+    if (present && ctx.prefetch === true) this.models(ctx).catch(() => {});
     return { ok: present, keyPresent: present, detail: present ? 'Key present: yes.' : 'Key present: no. See the README to add one.' };
   },
 
@@ -75,11 +111,12 @@ module.exports = {
     const key = await kc.read();
     if (!key) throw new RunError('BACKEND_UNAVAILABLE', 'No OpenRouter key in the Keychain.', { fix: 'Copy your key, then run the Keychain command from the README.' });
     const f = ctx.fetchImpl || fetch;
+    const reasoning = reasoningFor(await this.thinking(model, ctx));
     const signals = [AbortSignal.timeout(timeoutMs)];
     if (signal) signals.push(signal);
     let r;
     try {
-      r = await f(`${API}/chat/completions`, {
+      const post = (withReasoning) => f(`${API}/chat/completions`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', 'X-Title': 'Nicely' },
         body: JSON.stringify({
@@ -89,6 +126,8 @@ module.exports = {
           // Only route to providers that do not store or train on the data.
           // https://openrouter.ai/docs/features/provider-routing (provider.data_collection)
           provider: { data_collection: 'deny' },
+          // The least hidden thinking this model allows (see thinkingOf).
+          ...(withReasoning && reasoning ? { reasoning } : {}),
           messages: [
             { role: 'system', content: prompt.system },
             { role: 'user', content: prompt.user },
@@ -96,6 +135,9 @@ module.exports = {
         }),
         signal: AbortSignal.any(signals),
       });
+      r = await post(true);
+      // The thinking setting was refused: send the draft once more without it.
+      if (reasoning && r.status === 400) r = await post(false);
     } catch (e) {
       if (e && e.name === 'TimeoutError') throw new RunError('TIMEOUT', `Timed out after ${Math.round(timeoutMs / 1000)} s.`);
       if (e && e.name === 'AbortError') throw new RunError(signal && signal.aborted ? 'ABORTED' : 'TIMEOUT', 'Request was cancelled.');
@@ -121,17 +163,62 @@ module.exports = {
 
   // Public model list (no key needed). Cached for an hour.
   async models(ctx = {}) {
-    if (Date.now() - modelCache.at < 3600000 && modelCache.ids.length) return modelCache.ids;
+    if (Date.now() - modelCache.at < MODEL_TTL_MS && modelCache.ids.length) return modelCache.ids;
+    if (modelLoad) return modelLoad;
     const f = ctx.fetchImpl || fetch;
-    const r = await f(`${API}/models`, { signal: AbortSignal.timeout(10000) });
-    if (!r.ok) throw new RunError('BACKEND_FAILED', `OpenRouter model list: HTTP ${r.status}`);
-    const j = await r.json();
-    const ids = (Array.isArray(j.data) ? j.data : []).map((m) => m && m.id).filter((x) => typeof x === 'string').sort();
-    modelCache = { at: Date.now(), ids };
-    return ids;
+    modelLoad = (async () => {
+      const r = await f(`${API}/models`, { signal: AbortSignal.timeout(10000) });
+      if (!r.ok) throw new RunError('BACKEND_FAILED', `OpenRouter model list: HTTP ${r.status}`);
+      const j = await r.json();
+      const list = (Array.isArray(j.data) ? j.data : []).filter((m) => m && typeof m.id === 'string');
+      const ids = list.map((m) => m.id).sort();
+      const thinking = new Map();
+      for (const m of list) {
+        const t = thinkingOf(m);
+        if (t) thinking.set(m.id, t);
+      }
+      modelCache = { at: Date.now(), ids, thinking };
+      return ids;
+    })();
+    try {
+      return await modelLoad;
+    } finally {
+      modelLoad = null;
+    }
+  },
+
+  // What the list says about this model's thinking. Never fails and never
+  // holds a draft up for long. An old list is used as it is while a new one
+  // loads on its own. With no list at all, wait up to 1.5 s for it; after
+  // that the draft goes out without the setting (as before).
+  async thinking(model, ctx = {}) {
+    const fresh = Date.now() - modelCache.at < MODEL_TTL_MS && modelCache.ids.length;
+    if (!fresh) {
+      const load = this.models(ctx).catch(() => {});
+      if (!modelCache.ids.length) {
+        let timer;
+        const wait = new Promise((resolve) => {
+          timer = setTimeout(resolve, ctx.listWaitMs === undefined ? 1500 : ctx.listWaitMs);
+        });
+        await Promise.race([load, wait]);
+        clearTimeout(timer);
+      }
+    }
+    return modelCache.thinking.get(model);
+  },
+
+  // Models that always think before they write (slower for a short email).
+  // Only from a list that is already loaded.
+  alwaysThinks(model) {
+    const t = modelCache.thinking.get(model);
+    return !!(t && t.mandatory);
+  },
+  thinkingIds() {
+    return [...modelCache.thinking].filter(([, t]) => t.mandatory).map(([id]) => id).sort();
   },
   _resetCache() {
-    modelCache = { at: 0, ids: [] };
+    modelCache = { at: 0, ids: [], thinking: new Map() };
+    modelLoad = null;
     presenceCache = new WeakMap();
   },
 };

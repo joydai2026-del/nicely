@@ -14,7 +14,10 @@ class RunError extends Error {
   }
 }
 
-function runChild({ bin, args, input, cwd, env, timeoutMs = 120000, signal, spawnImpl = childProcess.spawn }) {
+// doneWhen(stdout): optional. When it returns true the answer is complete:
+// resolve at once and stop the child, instead of waiting for it to exit by
+// itself (measured 2026-12-03: codex takes about 1.4 s to exit after its last event).
+function runChild({ bin, args, input, cwd, env, timeoutMs = 120000, signal, spawnImpl = childProcess.spawn, doneWhen }) {
   return new Promise((resolve, reject) => {
     if (signal && signal.aborted) return reject(new RunError('ABORTED', 'Request was cancelled.'));
     let child;
@@ -55,7 +58,10 @@ function runChild({ bin, args, input, cwd, env, timeoutMs = 120000, signal, spaw
       if (err) {
         kill();
         reject(err);
-      } else resolve(val);
+      } else {
+        if (val && val.early) kill();
+        resolve(val);
+      }
     };
 
     const timer = setTimeout(() => finish(new RunError('TIMEOUT', `Timed out after ${Math.round(timeoutMs / 1000)} s.`)), timeoutMs);
@@ -67,12 +73,14 @@ function runChild({ bin, args, input, cwd, env, timeoutMs = 120000, signal, spaw
     child.stdout.on('data', (d) => {
       stdout += d;
       if (stdout.length > MAX_OUT) finish(new RunError('OUTPUT_TOO_LARGE', 'Model output was too large.'));
+      else if (doneWhen && doneWhen(stdout)) finish(null, { stdout, stderr, code: 0, early: true });
     });
     child.stderr.on('data', (d) => {
       if (stderr.length < 64 * 1024) stderr += d;
     });
     child.on('error', (e) => finish(new RunError('SPAWN_FAILED', `Could not start ${bin}: ${e.code || e.message}`)));
     child.on('close', (code, sig) => {
+      clearTimeout(killTimer); // it has exited: no later SIGKILL to a process group that is gone
       if (code === 0) finish(null, { stdout, stderr, code });
       else finish(new RunError('BACKEND_FAILED', `Exited with code ${code}${sig ? ` (${sig})` : ''}.`, { stdout, stderr, exit: code }));
     });

@@ -1338,7 +1338,8 @@
           hb.signedIn = true;
           setBackendOptions({ ...(ctl.settings || {}), backend: usedBackend }, ctl.health);
         }
-        setStatus(`Done in ${(r.data.ms / 1000).toFixed(1)} s with ${label}.`);
+        // A model that cannot skip its thinking step: say that a faster one exists.
+        setStatus(`Done in ${(r.data.ms / 1000).toFixed(1)} s with ${label}.${r.data.slowModel === true ? ` This model thinks before it writes, which is most of the wait. ${PRODUCT} Options lists faster ones.` : ''}`);
         preview.value = r.data.text;
         resultEl.hidden = false;
         ctl.resultAt = Date.now();
@@ -1696,12 +1697,28 @@
 
   // ---------- watching Gmail ----------
 
+  // A local model takes 10 to 20 s to load after it has been idle. Ask for
+  // the load when a compose window opens, and again every few minutes while
+  // one stays open, so it is in memory before Generate is clicked. The
+  // background only acts when Local is the saved model.
+  const WARM_EVERY_MS = 5 * 60 * 1000;
+  let lastWarmAsk = 0;
+  function warmLocal() {
+    if (Date.now() - lastWarmAsk < WARM_EVERY_MS) return;
+    lastWarmAsk = Date.now();
+    send('warm').catch(() => {});
+  }
+
   let started = false;
   function scan() {
     if (!started) return;
     if (stats) stats.scans++;
     const bodies = findBodies();
-    for (const b of bodies) if (!controllers.has(b)) controllers.set(b, createController(b));
+    for (const b of bodies) {
+      if (controllers.has(b)) continue;
+      controllers.set(b, createController(b));
+      warmLocal(); // a compose window just opened
+    }
     for (const [b, ctl] of controllers) if (!b.isConnected) ctl.destroy();
   }
 
@@ -1746,6 +1763,7 @@
     if (document.visibilityState !== 'visible') return;
     scan();
     reposition();
+    if (controllers.size) warmLocal();
   }, 3000);
   // Read the test switches first (see TEST), then start.
   send('testHooks')
