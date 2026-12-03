@@ -1,8 +1,8 @@
-# Nicely Privacy Policy
+# Nicely for Gmail Privacy Policy
 
 Last updated: December 2, 2026
 
-Nicely is a Chrome extension for Gmail with a small helper program (the "bridge") that runs on your own Mac. You type rough notes, and Nicely writes an email draft into your compose window. You always press Send yourself.
+Nicely for Gmail ("Nicely") is a Chrome extension with a small helper program (the "bridge") that runs on your own Mac. You type rough notes, and Nicely writes an email draft into your compose window. You always press Send yourself.
 
 This page says what Nicely reads, where that text goes, and what is kept.
 

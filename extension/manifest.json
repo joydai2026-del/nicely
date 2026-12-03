@@ -1,6 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "Nicely",
+  "name": "Nicely for Gmail",
+  "short_name": "Nicely",
   "version": "0.2.0",
   "description": "Turn rough notes into a polished email draft in Gmail, using models already on your Mac.",
   "minimum_chrome_version": "116",

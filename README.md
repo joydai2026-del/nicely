@@ -1,4 +1,4 @@
-# Nicely
+# Nicely for Gmail
 
 Type rough notes in a Gmail compose window. Nicely writes a finished draft into the email.
 
