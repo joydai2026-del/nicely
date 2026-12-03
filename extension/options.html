@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings</title>
+<style>
+  :root { --green: #1d6b4f; --green-dark: #1d4d3a; --green-soft: #e3f2ea; --line: #d6dfdb; --muted: #66706c; --text: #1f2523; --bad: #a12a1c; --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", sans-serif; color: var(--text); font-size: 14px; line-height: 1.5; background: #f7f9f8; }
+  .layout { display: grid; grid-template-columns: 200px minmax(0, 680px); gap: var(--s5); max-width: 920px; margin: 0 auto; padding: var(--s5) var(--s4); }
+  nav { position: sticky; top: var(--s5); align-self: start; }
+  nav .brand { font-size: 18px; font-weight: 700; color: var(--green-dark); margin: 0 0 var(--s3) var(--s2); }
+  nav ul { list-style: none; margin: 0; padding: 0; }
+  nav a { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); padding: 7px var(--s2) 7px var(--s3); border-radius: 8px; color: var(--text); text-decoration: none; font-size: 14px; }
+  nav a:hover { background: #edf3f0; }
+  nav a[aria-current="page"] { background: var(--green-soft); color: var(--green-dark); font-weight: 600; }
+  nav a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible, .chip:focus-within { outline: 2px solid var(--green); outline-offset: 2px; }
+  nav .count { font-size: 12px; color: var(--muted); font-weight: 400; }
+  main section[hidden] { display: none; }
+  h1 { font-size: 20px; color: var(--green-dark); margin: 0 0 var(--s1); }
+  h2 { font-size: 15px; color: var(--green-dark); margin: 0 0 var(--s2); }
+  .lead { color: var(--muted); margin: 0 0 var(--s4); }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: var(--s4); margin: 0 0 var(--s3); }
+  .muted { color: var(--muted); font-size: 13px; }
+  .ok { color: var(--green); font-weight: 600; }
+  .bad { color: var(--bad); font-weight: 600; }
+  .row { display: flex; gap: var(--s2); align-items: center; flex-wrap: wrap; }
+  .coderow[hidden] { display: none; }
+  .coderow { display: inline-flex; gap: var(--s2); align-items: center; font-size: 13px; }
+  .coderow input[type=text] { width: 7.5em; letter-spacing: 0.15em; font-variant-numeric: tabular-nums; }
+  .stack > * + * { margin-top: var(--s2); }
+  button { font: inherit; font-size: 13px; padding: 6px 14px; border-radius: 6px; border: 1px solid var(--green); background: var(--green); color: #fff; cursor: pointer; font-weight: 600; }
+  button.secondary { background: #fff; color: var(--green-dark); border-color: #c9d3cf; }
+  button:disabled { opacity: .55; cursor: default; }
+  input[type=text], input[type=number], textarea { font: inherit; font-size: 13px; padding: 6px 8px; border: 1px solid #c9d3cf; border-radius: 6px; width: 100%; color: var(--text); background: #fff; }
+  textarea { min-height: 80px; resize: vertical; }
+  label.field { display: block; font-weight: 600; font-size: 13px; margin: var(--s3) 0 var(--s1); }
+  code { background: #f1f5f3; padding: 1px 5px; border-radius: 4px; font-size: 12px; font-family: ui-monospace, Menlo, monospace; }
+  .cmd { display: flex; gap: var(--s2); align-items: center; margin-top: var(--s2); }
+  .cmd code { flex: 1; padding: 6px 8px; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
+  /* Get started checklist */
+  ol.steps { list-style: none; margin: 0; padding: 0; }
+  ol.steps > li { display: grid; grid-template-columns: 32px 1fr; gap: var(--s3); padding: var(--s4); background: #fff; border: 1px solid var(--line); border-radius: 10px; margin-bottom: var(--s3); }
+  .mark { width: 28px; height: 28px; border-radius: 50%; border: 2px solid #c9d3cf; color: var(--muted); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; }
+  li.done .mark { background: var(--green); border-color: var(--green); color: #fff; }
+  .step-title { font-weight: 600; font-size: 15px; }
+  .step-state { font-size: 12px; font-weight: 600; margin-left: var(--s2); }
+  li.done .step-state { color: var(--green); }
+  li:not(.done) .step-state { color: var(--muted); }
+  .step-body { margin-top: var(--s1); }
+  /* Chips: real radio inputs, styled */
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; border: 0; margin: 0; padding: 0; }
+  .chips legend { font-weight: 600; font-size: 13px; margin-bottom: 6px; padding: 0; }
+  .chip { position: relative; }
+  .chip input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .chip span { display: inline-block; padding: 5px 12px; border-radius: 16px; border: 1px solid #c9d3cf; background: #fff; color: var(--green-dark); font-size: 13px; }
+  .chip input:checked + span { background: var(--green); border-color: var(--green); color: #fff; }
+  .chip input:disabled + span { opacity: .5; }
+  button.chipbtn { background: #f4faf7; color: var(--green-dark); border: 1px dashed var(--green); border-radius: 16px; font-weight: 400; padding: 5px 12px; }
+  .group + .group { margin-top: var(--s4); }
+  .preview { white-space: pre-wrap; background: #f8fbfa; border: 1px dashed #c9d3cf; border-radius: 6px; padding: var(--s2) var(--s3); min-height: 44px; }
+  /* Toggles: checkbox with role=switch */
+  .toggle { display: flex; gap: var(--s3); align-items: flex-start; cursor: pointer; }
+  .toggle input { appearance: none; width: 36px; height: 20px; border-radius: 10px; background: #c9d3cf; position: relative; flex: none; margin: 2px 0 0; cursor: pointer; transition: background .15s; }
+  .toggle input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s; }
+  .toggle input:checked { background: var(--green); }
+  .toggle input:checked::after { left: 18px; }
+  .toggle b { display: block; font-weight: 600; }
+  /* Connect cards (one per model) */
+  #models { display: grid; gap: var(--s3); }
+  .mrow { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: var(--s3) var(--s4); }
+  .mrow.inuse { border-color: var(--green); box-shadow: 0 0 0 1px var(--green) inset; }
+  .mline { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
+  .mhead { flex: 1; min-width: 180px; display: flex; align-items: baseline; gap: var(--s2); flex-wrap: wrap; }
+  label.pick { position: relative; margin: 0; }
+  label.pick input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  label.pick span { display: inline-block; font-size: 12px; font-weight: 600; padding: 4px 12px; border-radius: 14px; border: 1px solid var(--green); background: var(--green); color: #fff; cursor: pointer; }
+  label.pick input:checked + span { background: var(--green-soft); color: var(--green-dark); border-color: var(--green-soft); cursor: default; }
+  label.pick[hidden] { display: none; }
+  .badge { font-size: 11px; font-weight: 600; color: var(--green-dark); background: var(--green-soft); border-radius: 10px; padding: 1px 8px; }
+  .olist { margin: var(--s2) 0 0 0; display: grid; gap: 2px; }
+  .olist label { display: flex; align-items: center; gap: var(--s2); padding: 4px 6px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+  .olist label:hover { background: #f4faf7; }
+  .olist input { margin: 0; accent-color: var(--green); }
+  .olist .osz { color: var(--muted); font-size: 12px; }
+  a.btnlink { display: inline-block; font-size: 13px; padding: 6px 14px; border-radius: 6px; background: var(--green); color: #fff; font-weight: 600; text-decoration: none; }
+  a.btnlink.small { font-size: 12px; padding: 4px 10px; }
+  .wiznext { margin: 0 0 var(--s3); padding: var(--s2) var(--s3); border-radius: 8px; background: var(--green-soft); color: var(--green-dark); font-size: 13px; display: flex; gap: var(--s2); align-items: center; flex-wrap: wrap; }
+  .wiznext:empty { display: none; }
+  details.more { border: 1px dashed var(--line); border-radius: 10px; padding: var(--s2) var(--s4); background: #fbfcfc; }
+  details.more[open] > summary { margin-bottom: var(--s2); }
+  details.more .mrow { border: 0; padding: 0; background: none; }
+  .mname { font-weight: 600; font-size: 15px; }
+  .msub { color: var(--muted); font-size: 12px; }
+  .word { font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .word.ok { color: var(--green); }
+  .word.bad { color: var(--bad); }
+  .word.unknown { color: var(--muted); }
+  .why { margin: var(--s1) 0 0 26px; font-size: 13px; color: #3e4845; }
+  .why button { font-size: 12px; padding: 4px 10px; }
+  details summary { cursor: pointer; color: var(--green-dark); font-weight: 600; }
+  /* "Saved" note */
+  #saved { position: fixed; right: var(--s5); bottom: var(--s5); background: var(--green-dark); color: #fff; padding: var(--s2) var(--s4); border-radius: 8px; font-size: 13px; box-shadow: 0 4px 16px rgba(0,0,0,.18); opacity: 0; transform: translateY(8px); transition: opacity .2s, transform .2s; pointer-events: none; max-width: 420px; }
+  #saved.show { opacity: 1; transform: none; }
+  @media (max-width: 720px) { .layout { grid-template-columns: 1fr; } nav { position: static; } nav ul { display: flex; flex-wrap: wrap; gap: var(--s1); } }
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav aria-label="Settings sections">
+    <div class="brand"><img src="icons/wordmark.png" alt="Nicely" style="height:46px;display:block"></div>
+    <ul>
+      <li><a href="#start" data-nav="start">Get started <span class="count" id="navCount"></span></a></li>
+      <li><a href="#models" data-nav="models">Models</a></li>
+      <li><a href="#writing" data-nav="writing">Writing</a></li>
+      <li><a href="#privacy" data-nav="privacy">Privacy and learning</a></li>
+      <li><a href="#advanced" data-nav="advanced">Advanced</a></li>
+    </ul>
+  </nav>
+
+  <main>
+    <!-- 1. Get started -->
+    <section data-section="start" aria-labelledby="h-start">
+      <h1 id="h-start">Get started</h1>
+      <p class="lead">Type rough notes in Gmail, get a finished draft. Nothing is ever sent for you. Four steps:</p>
+      <ol class="steps">
+        <li id="stepBridge">
+          <div class="mark" aria-hidden="true">1</div>
+          <div>
+            <div><span class="step-title">Bridge running</span><span class="step-state"></span></div>
+            <div class="step-body stack">
+              <div id="status">Checking the bridge...</div>
+              <div id="installBox" hidden>
+                <div class="muted" id="installWhy"></div>
+                <div class="row" id="dlRow" hidden><a id="dlLink" class="btnlink" target="_blank" rel="noopener noreferrer">Download the installer</a><span class="muted">One file, no admin password. It is not signed yet, so macOS blocks the first open: click Done, then System Settings &gt; Privacy &amp; Security &gt; Open Anyway.</span></div>
+                <div id="cmdBox" hidden>
+                  <div class="cmd"><code id="installCmd"></code><button class="secondary" id="copyInstall" type="button">Copy</button></div>
+                  <div class="muted">An extension cannot start programs on your Mac, so this one step is done in Terminal (Applications &gt; Utilities &gt; Terminal): paste, press Return, then come back here.</div>
+                </div>
+                <details id="devBox" hidden>
+                  <summary>I use Terminal</summary>
+                  <div class="muted">From the <span class="pn">Nicely</span> folder (a copy of the source code), run once:</div>
+                  <div class="cmd"><code id="devCmd"></code><button class="secondary" id="copyDev" type="button">Copy</button></div>
+                </details>
+              </div>
+              <div class="row"><button id="recheck" class="secondary" type="button">Check again</button></div>
+            </div>
+          </div>
+        </li>
+        <li id="stepPair">
+          <div class="mark" aria-hidden="true">2</div>
+          <div>
+            <div><span class="step-title">Pair this browser</span><span class="step-state"></span></div>
+            <div class="step-body stack">
+              <div class="row"><button id="pair" type="button">Pair</button><label id="codeRow" class="coderow" hidden><span>Enter the 6-digit code shown in Terminal</span><input id="pairCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" spellcheck="false"></label><span id="pairMsg" class="muted"></span></div>
+              <div id="pairBox" hidden>
+                <div class="cmd"><code id="pairCmd"></code><button class="secondary" id="copyPair" type="button">Copy</button></div>
+                <div class="muted" id="pairAlt" hidden></div>
+              </div>
+            </div>
+          </div>
+        </li>
+        <li id="stepModel">
+          <div class="mark" aria-hidden="true">3</div>
+          <div>
+            <div><span class="step-title">Connect a model</span><span class="step-state"></span></div>
+            <div class="step-body stack">
+              <div id="modelNow" class="muted"></div>
+              <div id="wizHomeStart"></div>
+            </div>
+          </div>
+        </li>
+        <li id="stepSignoff">
+          <div class="mark" aria-hidden="true">4</div>
+          <div>
+            <div><span class="step-title">Set your sign-off</span><span class="step-state"></span></div>
+            <div class="step-body row"><span id="signoffNowStart" class="muted"></span><button class="secondary" type="button" data-go="writing">Set sign-off</button></div>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <!-- 2. Models -->
+    <section data-section="models" aria-labelledby="h-models" hidden>
+      <h1 id="h-models">Models</h1>
+      <p class="lead">Connect the models you already have, and pick the one that writes your drafts. You can still switch in the Gmail panel at any time.</p>
+      <div id="wizHomeModels"></div>
+      <!-- The connect cards: one node, shown in Get started (step 3) or here. -->
+      <div id="wizard">
+        <div id="wizNext" class="wiznext" aria-live="polite"></div>
+        <div id="models"></div>
+        <div id="connMsg" class="muted" aria-live="polite"></div>
+        <div class="muted" id="backendNote" style="margin-top:6px"></div>
+      </div>
+      <p class="muted">Model names (for example an OpenRouter model id) are under <a href="#advanced">Advanced</a>.</p>
+    </section>
+
+    <!-- 3. Writing -->
+    <section data-section="writing" aria-labelledby="h-writing" hidden>
+      <h1 id="h-writing">Writing</h1>
+      <p class="lead">Defaults for new drafts. Changes save right away.</p>
+      <div class="card">
+        <h2>Sign-off</h2>
+        <div class="muted" id="signoffNow"></div>
+        <div class="group">
+          <fieldset class="chips" id="signoffChips"><legend>Closing word</legend></fieldset>
+          <div id="signoffSuggest" class="row" style="margin-top:8px" hidden></div>
+          <div id="otherBox" hidden><label class="field" for="signoffClose">Your closing</label><input type="text" id="signoffClose" maxlength="60" autocomplete="off"></div>
+          <label class="field" for="signoffName">Name</label>
+          <input type="text" id="signoffName" maxlength="60" autocomplete="off" style="max-width:260px">
+          <div class="muted" id="nameNote"></div>
+          <label class="field" for="signoffPreview">Preview (added after a blank line at the end of every draft)</label>
+          <div class="preview" id="signoffPreview" aria-live="polite"></div>
+          <div class="row" style="margin-top:10px"><button id="signoffSave" type="button">Save sign-off</button><button id="signoffOff" class="secondary" type="button" hidden>Turn off</button></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Defaults</h2>
+        <fieldset class="chips group" id="toneChips"><legend>Tone</legend></fieldset>
+        <fieldset class="chips group" id="lengthChips"><legend>Length</legend></fieldset>
+        <fieldset class="chips group" id="languageChips"><legend>Language of the draft</legend></fieldset>
+      </div>
+      <div class="card">
+        <details id="styleDetails">
+          <summary>Writing preferences (optional)</summary>
+          <p class="muted">Sent with every request as style guidance. Example: Keep emails under 120 words. No exclamation marks.</p>
+          <textarea id="style" aria-label="Writing preferences"></textarea>
+          <div class="muted">Saved when you click outside the box.</div>
+        </details>
+      </div>
+    </section>
+
+    <!-- 4. Privacy and learning -->
+    <section data-section="privacy" aria-labelledby="h-privacy" hidden>
+      <h1 id="h-privacy">Privacy and learning</h1>
+      <p class="lead">What leaves your Mac, and what is kept.</p>
+      <div class="card stack">
+        <label class="toggle"><input type="checkbox" role="switch" id="learnStyle"><span><b>Learn from emails I send</b><span class="muted">While this is on, the text you type in emails you send from Gmail in this Chrome profile is saved on this Mac (never the signature, the quoted thread, or who it went to), per Gmail account. Drafts written for you and sent without real changes are skipped. Your writing preferences always win.</span></span></label>
+        <label class="toggle"><input type="checkbox" role="switch" id="examplesCloud"><span><b>Also use my examples with cloud models</b><span class="muted">Off by default. When on, up to 4 of your past sent emails go to Claude, Codex or OpenRouter along with your notes.</span></span></label>
+        <div class="row"><span id="styleCount" class="muted">Examples stored: ...</span><button id="styleView" class="secondary" type="button">View</button><button id="styleClear" class="secondary" type="button">Delete all</button></div>
+        <div id="styleAccounts" hidden></div>
+      </div>
+      <div class="card">
+        <h2>Where your text goes</h2>
+        <p><b>Local (Ollama):</b> your notes and the email thread stay on this Mac.</p>
+        <p><b>Claude:</b> your notes and the open thread are sent to Anthropic through your Claude Code login.</p>
+        <p><b>Codex:</b> your notes and the open thread are sent to OpenAI through your Codex login.</p>
+        <p><b>OpenRouter (optional):</b> your notes and the open thread are sent to OpenRouter and the model provider you pick. Pay per use.</p>
+        <p class="muted">Only the compose window is read, and for replies the thread that is open on screen. Email is never sent for you. The bridge logs only timings and sizes, never your text. If learning is on, the text of emails you send is saved on this Mac as writing examples. You can turn that off or delete the examples on this page.</p>
+      </div>
+    </section>
+
+    <!-- 5. Advanced -->
+    <section data-section="advanced" aria-labelledby="h-advanced" hidden>
+      <h1 id="h-advanced">Advanced</h1>
+      <p class="lead">Most people never need these. Changes save when you leave a box.</p>
+      <div class="card">
+        <h2>Model names</h2>
+        <label class="field" for="m_ollama">Local (Ollama) model</label>
+        <input type="text" id="m_ollama" placeholder="for example llama3.2">
+        <label class="field" for="m_claude">Claude model (alias or full name)</label>
+        <input type="text" id="m_claude" placeholder="haiku">
+        <label class="field" for="m_codex">Codex model (empty = Codex default)</label>
+        <input type="text" id="m_codex">
+        <label class="field" for="m_openrouter">OpenRouter model id (pay per use; empty until you pick one)</label>
+        <input type="text" id="m_openrouter" list="orModels" placeholder="type to search, or click Load list">
+        <datalist id="orModels"></datalist>
+        <div class="row" style="margin-top:6px"><button id="loadModels" class="secondary" type="button">Load list</button><span id="orMsg" class="muted"></span></div>
+      </div>
+      <div class="card">
+        <h2>Background bridge</h2>
+        <p class="muted" id="bgNow">Checking...</p>
+        <div id="bgCmds"></div>
+      </div>
+      <div class="card">
+        <h2>Connection</h2>
+        <label class="field" for="port">Port (default 47823; change only if the bridge uses another port)</label>
+        <input type="number" id="port" min="1025" max="65535" style="max-width:140px">
+        <div class="row" style="margin-top:10px"><button id="forget" class="secondary" type="button">Forget pairing in this browser</button></div>
+      </div>
+    </section>
+  </main>
+</div>
+<div id="saved" role="status" aria-live="polite"></div>
+<script src="lib/signoff-pick.js"></script>
+<script src="lib/bridge-trust.js"></script>
+<script src="options.js"></script>
+</body>
+</html>

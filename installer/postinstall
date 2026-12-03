@@ -1,0 +1,24 @@
+#!/bin/bash
+# Nicely Bridge installer: postinstall. Runs as the person installing (the
+# package allows only "Install for me only", so no admin password).
+# Picks the Node runtime for this Mac's chip, then hands over to postinstall.js.
+set -u
+HERE="$(cd "$(dirname "$0")" && pwd -P)"
+
+# Apple silicon, even when this shell runs under Rosetta.
+if [ "$(/usr/sbin/sysctl -n hw.optional.arm64 2>/dev/null)" = "1" ]; then
+  ARCH=arm64
+elif [ "$(/usr/bin/uname -m)" = "x86_64" ]; then
+  ARCH=x64
+else
+  echo "Nicely Bridge: this Mac's chip is not supported." >&2
+  exit 1
+fi
+
+NODE="$HERE/payload/runtime/node-$ARCH"
+if [ ! -x "$NODE" ]; then
+  echo "Nicely Bridge: this package has no Node runtime for $ARCH Macs. Download the package made for your Mac." >&2
+  exit 1
+fi
+
+exec "$NODE" "$HERE/postinstall.js" "$ARCH"

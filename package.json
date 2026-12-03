@@ -1,0 +1,16 @@
+{
+  "name": "jotmail",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Chrome extension plus a tiny local bridge: rough notes to a polished Gmail draft, using models already on your Mac.",
+  "license": "MIT",
+  "scripts": {
+    "start": "node bridge/server.js",
+    "test": "node --test test/*.test.js",
+    "e2e": "node --test e2e/e2e.test.mjs e2e/fixround.test.mjs e2e/round4.test.mjs e2e/signin.test.mjs e2e/round6.test.mjs e2e/round8.test.mjs e2e/round9.test.mjs e2e/round10.test.mjs",
+    "e2e:real": "JOTMAIL_E2E_REAL=ollama node --test e2e/e2e.test.mjs e2e/fixround.test.mjs e2e/round4.test.mjs e2e/signin.test.mjs e2e/round6.test.mjs e2e/round8.test.mjs e2e/round9.test.mjs e2e/round10.test.mjs",
+    "real": "node e2e/real-backends.mjs",
+    "build:installer": "node scripts/build-installer.mjs"
+  },
+  "engines": { "node": ">=22" }
+}

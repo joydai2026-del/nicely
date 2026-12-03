@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Inbox - alex.rivera@example.com - Mail</title>
+<!-- Generic webmail look-alike for store screenshots. Made-up people only.
+     Same compose DOM shape the e2e fixture uses, so the extension runs on it. -->
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Helvetica Neue", Arial, sans-serif; font-size: 14px; color: #202124; background: #f6f8fc; height: 800px; overflow: hidden; }
+  .top { height: 60px; display: flex; align-items: center; padding: 0 16px; gap: 16px; }
+  .brand { width: 200px; font-size: 20px; color: #5f6368; font-weight: 500; display: flex; align-items: center; gap: 10px; }
+  .brand i { width: 28px; height: 20px; border-radius: 4px; background: #5f6368; display: inline-block; }
+  .search { width: 640px; height: 42px; border-radius: 22px; background: #e9eef6; padding: 0 20px; display: flex; align-items: center; color: #5f6368; }
+  .avatar { margin-left: auto; width: 34px; height: 34px; border-radius: 50%; background: #7b5ea7; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 600; }
+  .side { position: absolute; top: 60px; left: 0; width: 220px; padding: 8px 12px; }
+  .composebtn { width: 130px; height: 54px; border-radius: 16px; background: #c2e7ff; display: flex; align-items: center; justify-content: center; font-weight: 500; margin-bottom: 14px; }
+  .nav { height: 32px; line-height: 32px; padding-left: 18px; border-radius: 16px; color: #3c4043; }
+  .nav.on { background: #d3e3fd; font-weight: 700; color: #001d35; }
+  .list { position: absolute; top: 60px; left: 224px; right: 16px; bottom: 0; background: #fff; border-radius: 16px 16px 0 0; padding-top: 10px; }
+  .row { display: flex; height: 40px; align-items: center; padding: 0 18px; border-bottom: 1px solid #f0f0f0; gap: 16px; }
+  .row b { width: 190px; } .row .sub { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #5f6368; }
+  .row .sub strong { color: #202124; font-weight: 600; } .row .t { color: #5f6368; font-size: 12px; }
+  .row.unread { background: #f8fbff; }
+  [role="dialog"] { position: fixed; right: 48px; bottom: 0; width: 780px; height: 520px; background: #fff; border-radius: 10px 10px 0 0; box-shadow: 0 8px 28px rgba(0,0,0,.28); display: flex; flex-direction: column; }
+  [role="dialog"] form { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  [role="dialog"] .hdr { background: #f2f6fc; padding: 10px 14px; border-radius: 10px 10px 0 0; font-weight: 600; font-size: 14px; display: flex; justify-content: space-between; }
+  .recips { padding: 8px 14px; border-bottom: 1px solid #eee; color: #444; }
+  .recips span[name] { background: #f1f3f4; border-radius: 12px; padding: 2px 10px; }
+  input[name="subjectbox"] { width: 100%; border: 0; border-bottom: 1px solid #eee; padding: 8px 14px; font-size: 14px; outline: none; font-family: inherit; }
+  .editable { flex: 1; min-height: 120px; padding: 14px; outline: none; line-height: 1.5; overflow: hidden; }
+  .gmail_signature { color: #5f6368; font-size: 13px; }
+  table.btT { width: 100%; border-collapse: collapse; }
+  tr.btC td { padding: 10px 6px; vertical-align: middle; }
+  tr.btC td:first-child { padding-left: 14px; }
+  td.wide { width: 100%; }
+  .T-I { display: inline-block; background: #0b57d0; color: #fff; padding: 9px 22px; border-radius: 18px; font-weight: 500; }
+  .fmt, .trash { color: #5f6368; font-size: 13px; padding: 4px 6px; }
+</style>
+</head>
+<body>
+  <div class="top"><div class="brand"><i></i>Mail</div><div class="search">Search mail</div><div class="avatar" id="acct">A</div></div>
+  <div class="side">
+    <div class="composebtn">Compose</div>
+    <div class="nav on">Inbox</div><div class="nav">Starred</div><div class="nav">Sent</div><div class="nav">Drafts</div><div class="nav">More</div>
+  </div>
+  <div class="list">
+    <div class="row unread"><b>Priya Shah</b><span class="sub"><strong>Offsite agenda</strong> - Here is the draft agenda for the team offsite next month...</span><span class="t">9:12 AM</span></div>
+    <div class="row unread"><b>Marcus Bell</b><span class="sub"><strong>Vendor quotes</strong> - Attached are the three quotes we discussed on Monday...</span><span class="t">8:47 AM</span></div>
+    <div class="row"><b>Sam Lee</b><span class="sub">Q3 report - Draft is nearly done, I will tidy the charts tomorrow...</span><span class="t">Yesterday</span></div>
+    <div class="row"><b>Dana Whitfield</b><span class="sub">Lunch on Thursday? - There is a new place near the office...</span><span class="t">Yesterday</span></div>
+    <div class="row"><b>Facilities</b><span class="sub">Floor 3 maintenance - Water will be off from 2 to 4 PM on Friday...</span><span class="t">Mon</span></div>
+    <div class="row"><b>Jordan Okafor</b><span class="sub">Notes from the planning call - Thanks everyone for joining...</span><span class="t">Mon</span></div>
+    <div class="row"><b>Priya Shah</b><span class="sub">Budget review - Can we move this to the afternoon?...</span><span class="t">Sun</span></div>
+    <div class="row"><b>Newsletter</b><span class="sub">This week in project management - Five tips for tidy status updates...</span><span class="t">Sun</span></div>
+    <div class="row"><b>Marcus Bell</b><span class="sub">Re: Vendor quotes - Looks good to me, go ahead...</span><span class="t">Sat</span></div>
+  </div>
+
+  <div role="dialog" id="compose1">
+    <div class="hdr"><span id="hdrtitle">New Message</span><span>_ &nbsp; &#x2922; &nbsp; &#x2715;</span></div>
+    <form>
+      <div class="recips">To:
+        <div role="option" data-hovercard-id="sam.lee@example.com" style="display:inline"><span email="sam.lee@example.com" name="Sam Lee">Sam Lee</span></div>
+      </div>
+      <input name="subjectbox" placeholder="Subject" value="Report draft">
+      <div id="body1" class="Am Al editable" contenteditable="true" role="textbox" aria-label="Message Body" aria-multiline="true" g_editable="true" tabindex="1"><br></div>
+      <table class="btT"><tbody><tr class="btC">
+        <td class="gU Up"><div class="T-I J-J5-Ji aoO" role="button" tabindex="1" data-tooltip="Send" aria-label="Send" id="send1">Send</div></td>
+        <td class="fmt">A</td><td class="fmt">Attach</td><td class="fmt">Link</td>
+        <td class="wide"></td>
+        <td class="trash" data-tooltip="Discard draft">Discard</td>
+      </tr></tbody></table>
+    </form>
+  </div>
+
+  <script>
+    const policy = window.trustedTypes ? trustedTypes.createPolicy('fixture', { createHTML: (s) => s }) : { createHTML: (s) => s };
+    window.setBody = (html) => { document.getElementById('body1').innerHTML = policy.createHTML(html); };
+  </script>
+</body>
+</html>
